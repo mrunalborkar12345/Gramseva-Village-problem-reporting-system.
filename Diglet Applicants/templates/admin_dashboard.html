@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Portal - GramSeva</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #1b5e20;
+            --accent: #ff8f00;
+            --bg-color: #f4f9f4;
+            --text-main: #333333;
+            --white: #ffffff;
+            --completed-green: #2e7d32;
+            --pending-orange: #ef6c00;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Poppins', sans-serif; }
+        body { background: var(--bg-color); color: var(--text-main); min-height: 100vh; display: flex; flex-direction: column; }
+
+        navbar {
+            background: #113813; color: white; padding: 1rem 5%; box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .logo { font-size: 1.4rem; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+        .logout-btn { color: #ff8a80; text-decoration: none; font-weight: 600; display: flex; align-items: center; gap: 6px; }
+        .logout-btn:hover { color: #ff5252; }
+
+        .container { max-width: 1200px; margin: 2rem auto; padding: 0 1rem; width: 100%; flex: 1; }
+
+        .admin-header {
+            background: var(--white); padding: 1.5rem; border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05); margin-bottom: 2rem;
+            display: flex; justify-content: space-between; align-items: center;
+            border-left: 5px solid var(--accent);
+        }
+
+        .card { background: var(--white); padding: 1.5rem; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+
+        .flash-msg { padding: 0.8rem; border-radius: 8px; margin-bottom: 1.5rem; text-align: center; font-weight: 500; }
+        .flash-success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .flash-danger { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+
+        /* Complaints Table */
+        .table-responsive { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; background: var(--white); border-radius: 8px; overflow: hidden; }
+        th, td { padding: 1rem; text-align: left; border-bottom: 1px solid #eee; font-size: 0.9rem; }
+        th { background: #e8f5e9; color: var(--primary); font-weight: 600; }
+
+        .status-badge {
+            padding: 0.3rem 0.8rem; border-radius: 20px; font-size: 0.8rem; font-weight: 600; display: inline-block;
+        }
+        .status-Pending { background: #fff3e0; color: var(--pending-orange); }
+        .status-Completed { background: #e8f5e9; color: var(--completed-green); }
+
+        /* Action Toggle Buttons */
+        .btn-status-toggle {
+            border: none; padding: 0.5rem 0.9rem; border-radius: 6px; font-weight: 600; font-size: 0.8rem;
+            cursor: pointer; transition: 0.3s; display: inline-flex; align-items: center; gap: 6px;
+        }
+        .btn-mark-completed { background: var(--completed-green); color: white; }
+        .btn-mark-completed:hover { background: #1b5e20; }
+        
+        .btn-mark-pending { background: var(--pending-orange); color: white; }
+        .btn-mark-pending:hover { background: #e65100; }
+    </style>
+</head>
+<body>
+
+    <navbar>
+        <div class="logo"><i class="fa-solid fa-user-shield"></i> GramSeva Panchayat Admin</div>
+        <a href="{{ url_for('logout') }}" class="logout-btn"><i class="fa-solid fa-right-from-bracket"></i> Logout</a>
+    </navbar>
+
+    <div class="container">
+        <!-- Admin Title Banner -->
+        <div class="admin-header">
+            <div>
+                <h2>Panchayat Issue Management Panel</h2>
+                <p style="color: #666; font-size: 0.9rem;">Review citizen complaints and authorize completion status.</p>
+            </div>
+            <div>
+                <span class="status-badge status-Completed"><i class="fa-solid fa-shield-halved"></i> Authorized Admin</span>
+            </div>
+        </div>
+
+        <!-- Flash Messages -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            {% for category, message in messages %}
+              <div class="flash-msg flash-{{ category }}">{{ message }}</div>
+            {% endfor %}
+          {% endif %}
+        {% endwith %}
+
+        <!-- Complaints Table -->
+        <div class="card">
+            <h3 style="margin-bottom: 1.2rem; color: var(--primary);">Submitted Citizen Complaints</h3>
+            {% if complaints %}
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Citizen Name</th>
+                            <th>Mobile</th>
+                            <th>Category</th>
+                            <th>Ward</th>
+                            <th>Description</th>
+                            <th>Date</th>
+                            <th>Status</th>
+                            <th>Admin Authorization</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in complaints %}
+                        <tr>
+                            <td>#{{ item['complaint_id'] }}</td>
+                            <td><strong>{{ item['full_name'] }}</strong></td>
+                            <td>{{ item['mobile_number'] }}</td>
+                            <td>{{ item['issue_type'] }}</td>
+                            <td>{{ item['ward_zone'] }}</td>
+                            <td>{{ item['description'] }}</td>
+                            <td>{{ item['created_at'] }}</td>
+                            <td>
+                                <span class="status-badge status-{{ item['status'] }}">
+                                    {{ item['status'] }}
+                                </span>
+                            </td>
+                            <td>
+                                <form action="{{ url_for('toggle_complaint_status', complaint_id=item['complaint_id']) }}" method="POST">
+                                    {% if item['status'] == 'Completed' %}
+                                        <button type="submit" class="btn-status-toggle btn-mark-pending">
+                                            <i class="fa-solid fa-rotate-left"></i> Mark Pending
+                                        </button>
+                                    {% else %}
+                                        <button type="submit" class="btn-status-toggle btn-mark-completed">
+                                            <i class="fa-solid fa-circle-check"></i> Mark Completed
+                                        </button>
+                                    {% endif %}
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <p style="color: #666;">No complaints submitted in the village yet.</p>
+            {% endif %}
+        </div>
+    </div>
+
+</body>
+</html>

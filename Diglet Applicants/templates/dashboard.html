@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - GramSeva</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #2e7d32;
+            --primary-dark: #1b5e20;
+            --accent: #ff8f00;
+            --bg-color: #f4f9f4;
+            --text-main: #333333;
+            --white: #ffffff;
+            --transition: all 0.3s ease;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Poppins', sans-serif; }
+        body { background: var(--bg-color); color: var(--text-main); min-height: 100vh; display: flex; flex-direction: column; }
+
+        navbar {
+            background: var(--white); padding: 1rem 5%; box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .logo { font-size: 1.4rem; font-weight: 700; color: var(--primary-dark); display: flex; align-items: center; gap: 8px; }
+        .logout-btn { color: #d32f2f; text-decoration: none; font-weight: 600; display: flex; align-items: center; gap: 6px; transition: var(--transition); }
+        .logout-btn:hover { color: #b71c1c; }
+
+        .container { max-width: 1100px; margin: 2rem auto; padding: 0 1rem; width: 100%; flex: 1; }
+
+        /* Profile Card */
+        .profile-card {
+            background: var(--white); padding: 1.5rem; border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05); margin-bottom: 2rem;
+            display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;
+            border-left: 5px solid var(--primary);
+        }
+        .user-info h2 { color: var(--primary-dark); font-size: 1.3rem; }
+        .user-info p { font-size: 0.9rem; color: #666; margin-top: 4px; }
+        .badge { background: rgba(46, 125, 50, 0.1); color: var(--primary); padding: 0.4rem 0.8rem; border-radius: 20px; font-size: 0.85rem; font-weight: 600; }
+
+        /* Dashboard Navigation Tabs */
+        .dashboard-tabs { display: flex; gap: 10px; margin-bottom: 1.5rem; }
+        .dash-tab {
+            padding: 0.75rem 1.5rem; border: none; background: #e8f5e9; color: var(--primary-dark);
+            border-radius: 8px; font-weight: 600; cursor: pointer; transition: var(--transition);
+        }
+        .dash-tab.active { background: var(--primary); color: var(--white); }
+        .dash-tab:hover:not(.active) { background: #c8e6c9; }
+
+        .tab-content { display: none; }
+        .tab-content.active { display: block; animation: fadeIn 0.4s ease-in-out; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Form Card */
+        .form-card { background: var(--white); padding: 2rem; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+        .form-group { margin-bottom: 1.2rem; }
+        .form-group label { display: block; font-weight: 500; margin-bottom: 0.4rem; color: var(--text-main); }
+        .form-group select, .form-group input, .form-group textarea {
+            width: 100%; padding: 0.75rem; border: 1px solid #ccc; border-radius: 8px; font-size: 0.95rem; outline: none; transition: var(--transition);
+        }
+        .form-group select:focus, .form-group input:focus, .form-group textarea:focus {
+            border-color: var(--primary); box-shadow: 0 0 0 3px rgba(46, 125, 50, 0.1);
+        }
+
+        .btn-primary {
+            background: var(--primary); color: white; border: none; padding: 0.8rem 1.5rem;
+            border-radius: 8px; font-size: 1rem; font-weight: 600; cursor: pointer; transition: var(--transition);
+            display: inline-flex; align-items: center; gap: 8px;
+        }
+        .btn-primary:hover { background: var(--primary-dark); transform: translateY(-1px); }
+
+        /* Table Styling */
+        .table-responsive { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; background: var(--white); border-radius: 8px; overflow: hidden; }
+        th, td { padding: 1rem; text-align: left; border-bottom: 1px solid #eee; font-size: 0.9rem; }
+        th { background: #f1f8f1; color: var(--primary-dark); font-weight: 600; }
+        .status-Pending { color: #f57c00; font-weight: 600; }
+        .status-Resolved { color: #2e7d32; font-weight: 600; }
+    </style>
+</head>
+<body>
+
+    <navbar>
+        <div class="logo"><i class="fa-solid fa-seedling"></i> GramSeva</div>
+        <a href="{{ url_for('logout') }}" class="logout-btn"><i class="fa-solid fa-right-from-bracket"></i> Logout</a>
+    </navbar>
+
+    <div class="container">
+        <!-- User Details Section (Fetched dynamically from gram.db) -->
+        <div class="profile-card">
+            <div class="user-info">
+                <h2>Welcome, {{ user['full_name'] }}</h2>
+                <p><i class="fa-solid fa-phone"></i> Mobile: <strong>{{ user['mobile_number'] }}</strong></p>
+                <p><i class="fa-solid fa-location-dot"></i> Assigned Ward: <strong>{{ user['ward_zone'] }}</strong></p>
+            </div>
+            <div class="badge">
+                <i class="fa-solid fa-circle-check"></i> Registered Citizen
+            </div>
+        </div>
+
+        <!-- Dashboard Action Tabs -->
+        <div class="dashboard-tabs">
+            <button class="dash-tab active" onclick="switchDashTab(event, 'reportTab')">
+                <i class="fa-solid fa-pen-to-square"></i> Report New Issue
+            </button>
+            <button class="dash-tab" onclick="switchDashTab(event, 'historyTab')">
+                <i class="fa-solid fa-list-check"></i> My Reported Complaints
+            </button>
+        </div>
+
+        <!-- Tab 1: Report New Issue -->
+        <div id="reportTab" class="tab-content active">
+            <div class="form-card">
+                <h3 style="margin-bottom: 1rem; color: var(--primary-dark);">File a Village Issue Complaint</h3>
+                <form action="{{ url_for('submit_complaint') }}" method="POST">
+                    <div class="form-group">
+                        <label>Select Problem Category</label>
+                        <select name="issue_type" required>
+                            <option value="" disabled selected>-- Select Category --</option>
+                            <option value="Potholes / Road Damage">Potholes / Road Damage</option>
+                            <option value="Streetlight Outage">Streetlight Outage</option>
+                            <option value="Garbage Overflow">Garbage Overflow</option>
+                            <option value="Litter & Drainage Issue">Litter & Drainage Issue</option>
+                            <option value="Water Supply Defect">Water Supply Defect</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Village Ward / Location</label>
+                        <input type="text" name="ward_zone" value="{{ user['ward_zone'] }}" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Issue Description</label>
+                        <textarea name="description" rows="4" placeholder="Provide details like landmark, street name, or problem severity (if 'Other', please specify here)..." required></textarea>
+                    </div>
+
+                    <button type="submit" class="btn-primary">Submit Report <i class="fa-solid fa-paper-plane"></i></button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Tab 2: Complaint History -->
+        <div id="historyTab" class="tab-content">
+            <div class="form-card">
+                <h3 style="margin-bottom: 1rem; color: var(--primary-dark);">Complaint Status Tracking</h3>
+                {% if complaints %}
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Category</th>
+                                <th>Ward</th>
+                                <th>Description</th>
+                                <th>Status</th>
+                                <th>Date Reported</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in complaints %}
+                            <tr>
+                                <td>#{{ item['complaint_id'] }}</td>
+                                <td><strong>{{ item['issue_type'] }}</strong></td>
+                                <td>{{ item['ward_zone'] }}</td>
+                                <td>{{ item['description'] }}</td>
+                                <td class="status-{{ item['status'] }}">{{ item['status'] }}</td>
+                                <td>{{ item['created_at'] }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p style="color: #666;">No complaints submitted yet.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function switchDashTab(evt, tabId) {
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            document.querySelectorAll('.dash-tab').forEach(b => b.classList.remove('active'));
+            document.getElementById(tabId).classList.add('active');
+            evt.currentTarget.classList.add('active');
+        }
+    </script>
+</body>
+</html>
